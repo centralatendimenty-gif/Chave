@@ -1,24 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt" data-theme="escuro">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Copiar chave</title>
+  <title>Confirmação e chave</title>
   <style>
     :root {
-      --bg: #f6f7f9;
-      --surface: #ffffff;
-      --text: #14181f;
-      --muted: #5c6675;
-      --border: #dfe4ec;
-      --accent: #1d4ed8;
-      --accent-text: #ffffff;
-      --field-bg: #f8fafc;
-      --ok: #15803d;
-      --err: #dc2626;
-    }
-
-    [data-theme="escuro"] {
       --bg: #0f131a;
       --surface: #171d26;
       --text: #f1f5f9;
@@ -29,6 +16,19 @@
       --field-bg: #11161d;
       --ok: #22c55e;
       --err: #f87171;
+    }
+
+    [data-theme="claro"] {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #14181f;
+      --muted: #5c6675;
+      --border: #dfe4ec;
+      --accent: #1d4ed8;
+      --accent-text: #ffffff;
+      --field-bg: #f8fafc;
+      --ok: #15803d;
+      --err: #dc2626;
     }
 
     * { box-sizing: border-box; }
@@ -51,7 +51,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 28px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
     }
 
     .eyebrow {
@@ -74,6 +74,14 @@
       font-size: 14px;
       color: var(--muted);
       line-height: 1.5;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
     }
 
     label {
@@ -110,7 +118,8 @@
 
     .key-box input {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 14px;
+      font-size: 13px;
+      letter-spacing: 0.01em;
     }
 
     button {
@@ -124,6 +133,18 @@
       color: var(--accent-text);
       white-space: nowrap;
       transition: opacity 0.15s ease;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-top: 12px;
+      width: 100%;
     }
 
     button:hover:not(:disabled) {
@@ -152,10 +173,6 @@
       color: var(--ok);
     }
 
-    .status.erro {
-      color: var(--err);
-    }
-
     .hint {
       margin-top: 18px;
       padding-top: 14px;
@@ -169,53 +186,70 @@
 <body>
   <main class="card">
     <div class="eyebrow" id="refLabel">Referência</div>
-    <h1>Copiar chave</h1>
-    <p class="desc">Indique o nome e sobrenome para desbloquear e copiar a chave.</p>
 
-    <div class="group">
-      <label for="nomeCompleto">Nome completo</label>
-      <input
-        id="nomeCompleto"
-        type="text"
-        autocomplete="name"
-        placeholder="Ex.: João Silva"
-      />
-      <div class="field-note" id="nomeNota">É necessário pelo menos nome e sobrenome.</div>
-    </div>
+    <section class="view active" id="etapaNome" aria-label="Identificação">
+      <h1>Identificação</h1>
+      <p class="desc">Introduza o nome completo para avançar para a chave.</p>
 
-    <div class="group">
-      <label for="chaveValor">Chave</label>
-      <div class="key-box">
-        <input id="chaveValor" type="text" readonly placeholder="Sem chave no link" />
-        <button type="button" id="btnCopiar" disabled>Copiar</button>
+      <div class="group">
+        <label for="nomeCompleto">Nome completo</label>
+        <input
+          id="nomeCompleto"
+          type="text"
+          autocomplete="name"
+          placeholder="Ex.: João Silva"
+        />
+        <div class="field-note" id="nomeNota">É necessário pelo menos nome e sobrenome.</div>
       </div>
-      <div class="status" id="statusMsg" aria-live="polite"></div>
-    </div>
 
-    <div class="hint" id="resumoConfirmacao">
-      Apenas cópia local — nenhum dado é enviado nem guardado.
+      <button type="button" class="btn-full" id="btnAvancar" disabled>Continuar</button>
+    </section>
+
+    <section class="view" id="etapaChave" aria-label="Chave para copiar">
+      <h1>Chave disponível</h1>
+      <p class="desc" id="saudacaoNome">Confirmação concluída.</p>
+
+      <div class="group">
+        <label for="chaveValor">Chave</label>
+        <div class="key-box">
+          <input id="chaveValor" type="text" value="502d0351-fcb3-42dc-9ec7-3017ad067a11" readonly />
+          <button type="button" id="btnCopiar">Copiar</button>
+        </div>
+        <div class="status" id="statusMsg" aria-live="polite"></div>
+      </div>
+
+      <button type="button" class="btn-secondary" id="btnVoltar">Alterar nome</button>
+    </section>
+
+    <div class="hint">
+      Confirmação local — nenhum dado é enviado nem guardado.
     </div>
   </main>
 
   <script>
+    const CHAVE_FIXA = "502d0351-fcb3-42dc-9ec7-3017ad067a11";
+
     const params = new URLSearchParams(window.location.search);
     const tema = params.get("tema");
-    if (tema === "escuro" || tema === "claro") {
+    if (tema === "claro" || tema === "escuro") {
       document.documentElement.setAttribute("data-theme", tema);
     }
 
     const ref = (params.get("ref") || params.get("label") || "Referência").trim();
-    const chave = (params.get("chave") || params.get("k") || "").trim();
-
     document.getElementById("refLabel").textContent = ref || "Referência";
-    const inputChave = document.getElementById("chaveValor");
-    inputChave.value = chave;
 
+    const etapaNome = document.getElementById("etapaNome");
+    const etapaChave = document.getElementById("etapaChave");
     const inputNome = document.getElementById("nomeCompleto");
     const nomeNota = document.getElementById("nomeNota");
+    const btnAvancar = document.getElementById("btnAvancar");
+    const btnVoltar = document.getElementById("btnVoltar");
+    const saudacaoNome = document.getElementById("saudacaoNome");
+    const inputChave = document.getElementById("chaveValor");
     const btnCopiar = document.getElementById("btnCopiar");
-    const resumo = document.getElementById("resumoConfirmacao");
     const statusMsg = document.getElementById("statusMsg");
+
+    inputChave.value = CHAVE_FIXA;
 
     function temNomeESobrenome(texto) {
       const partes = texto
@@ -225,54 +259,54 @@
       return partes.length >= 2;
     }
 
-    function atualizarEstado() {
+    function validarNome() {
       const nome = inputNome.value.trim();
       const valido = temNomeESobrenome(nome);
-      const temChave = Boolean(inputChave.value.trim());
-
-      btnCopiar.disabled = !(valido && temChave);
+      btnAvancar.disabled = !valido;
 
       if (!nome) {
         nomeNota.textContent = "É necessário pelo menos nome e sobrenome.";
         nomeNota.classList.remove("erro");
-        resumo.textContent = "Apenas cópia local — nenhum dado é enviado nem guardado.";
       } else if (!valido) {
         nomeNota.textContent = "Acrescente pelo menos um sobrenome (mín. 2 letras por parte).";
         nomeNota.classList.add("erro");
-        resumo.textContent = "A aguardar nome completo válido para ativar a cópia.";
       } else {
         nomeNota.textContent = "Nome completo válido.";
         nomeNota.classList.remove("erro");
-        resumo.textContent = `Confirmação local para: ${nome}`;
       }
-
-      if (!temChave) {
-        statusMsg.textContent = "Acrescente ?chave=VALOR ao endereço.";
-        statusMsg.classList.add("erro");
-      } else if (statusMsg.textContent === "Acrescente ?chave=VALOR ao endereço.") {
-        statusMsg.textContent = "";
-        statusMsg.classList.remove("erro");
-      }
+      return valido;
     }
 
-    inputNome.addEventListener("input", atualizarEstado);
-    atualizarEstado();
+    inputNome.addEventListener("input", validarNome);
+    inputNome.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && validarNome()) {
+        abrirChave();
+      }
+    });
+
+    function abrirChave() {
+      const nome = inputNome.value.trim();
+      saudacaoNome.textContent = `Confirmado para ${nome}. Copie a chave abaixo.`;
+      statusMsg.textContent = "";
+      etapaNome.classList.remove("active");
+      etapaChave.classList.add("active");
+    }
+
+    btnAvancar.addEventListener("click", abrirChave);
+
+    btnVoltar.addEventListener("click", () => {
+      etapaChave.classList.remove("active");
+      etapaNome.classList.add("active");
+      inputNome.focus();
+    });
 
     btnCopiar.addEventListener("click", async () => {
-      const valor = inputChave.value.trim();
-      if (!valor || !temNomeESobrenome(inputNome.value)) {
-        atualizarEstado();
-        return;
-      }
-
       try {
-        await navigator.clipboard.writeText(valor);
+        await navigator.clipboard.writeText(CHAVE_FIXA);
       } catch {
         inputChave.select();
         document.execCommand("copy");
       }
-
-      statusMsg.classList.remove("erro");
       statusMsg.textContent = "Chave copiada.";
     });
   </script>
