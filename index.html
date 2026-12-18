@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copiar chave</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #14181f;
+      --muted: #5c6675;
+      --border: #dfe4ec;
+      --accent: #1d4ed8;
+      --accent-text: #ffffff;
+      --field-bg: #f8fafc;
+      --ok: #15803d;
+      --err: #dc2626;
+    }
+
+    [data-theme="escuro"] {
+      --bg: #0f131a;
+      --surface: #171d26;
+      --text: #f1f5f9;
+      --muted: #9aa6b8;
+      --border: #2a3444;
+      --accent: #3b82f6;
+      --accent-text: #ffffff;
+      --field-bg: #11161d;
+      --ok: #22c55e;
+      --err: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.25;
+    }
+
+    .desc {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--field-bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .group {
+      margin-bottom: 16px;
+    }
+
+    .key-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .key-box input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--accent-text);
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .field-note {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .field-note.erro {
+      color: var(--err);
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--ok);
+    }
+
+    .status.erro {
+      color: var(--err);
+    }
+
+    .hint {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="eyebrow" id="refLabel">Referência</div>
+    <h1>Copiar chave</h1>
+    <p class="desc">Indique o nome e sobrenome para desbloquear e copiar a chave.</p>
+
+    <div class="group">
+      <label for="nomeCompleto">Nome completo</label>
+      <input
+        id="nomeCompleto"
+        type="text"
+        autocomplete="name"
+        placeholder="Ex.: João Silva"
+      />
+      <div class="field-note" id="nomeNota">É necessário pelo menos nome e sobrenome.</div>
+    </div>
+
+    <div class="group">
+      <label for="chaveValor">Chave</label>
+      <div class="key-box">
+        <input id="chaveValor" type="text" readonly placeholder="Sem chave no link" />
+        <button type="button" id="btnCopiar" disabled>Copiar</button>
+      </div>
+      <div class="status" id="statusMsg" aria-live="polite"></div>
+    </div>
+
+    <div class="hint" id="resumoConfirmacao">
+      Apenas cópia local — nenhum dado é enviado nem guardado.
+    </div>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const tema = params.get("tema");
+    if (tema === "escuro" || tema === "claro") {
+      document.documentElement.setAttribute("data-theme", tema);
+    }
+
+    const ref = (params.get("ref") || params.get("label") || "Referência").trim();
+    const chave = (params.get("chave") || params.get("k") || "").trim();
+
+    document.getElementById("refLabel").textContent = ref || "Referência";
+    const inputChave = document.getElementById("chaveValor");
+    inputChave.value = chave;
+
+    const inputNome = document.getElementById("nomeCompleto");
+    const nomeNota = document.getElementById("nomeNota");
+    const btnCopiar = document.getElementById("btnCopiar");
+    const resumo = document.getElementById("resumoConfirmacao");
+    const statusMsg = document.getElementById("statusMsg");
+
+    function temNomeESobrenome(texto) {
+      const partes = texto
+        .trim()
+        .split(/\s+/)
+        .filter((parte) => parte.replace(/[^\p{L}'-]/gu, "").length >= 2);
+      return partes.length >= 2;
+    }
+
+    function atualizarEstado() {
+      const nome = inputNome.value.trim();
+      const valido = temNomeESobrenome(nome);
+      const temChave = Boolean(inputChave.value.trim());
+
+      btnCopiar.disabled = !(valido && temChave);
+
+      if (!nome) {
+        nomeNota.textContent = "É necessário pelo menos nome e sobrenome.";
+        nomeNota.classList.remove("erro");
+        resumo.textContent = "Apenas cópia local — nenhum dado é enviado nem guardado.";
+      } else if (!valido) {
+        nomeNota.textContent = "Acrescente pelo menos um sobrenome (mín. 2 letras por parte).";
+        nomeNota.classList.add("erro");
+        resumo.textContent = "A aguardar nome completo válido para ativar a cópia.";
+      } else {
+        nomeNota.textContent = "Nome completo válido.";
+        nomeNota.classList.remove("erro");
+        resumo.textContent = `Confirmação local para: ${nome}`;
+      }
+
+      if (!temChave) {
+        statusMsg.textContent = "Acrescente ?chave=VALOR ao endereço.";
+        statusMsg.classList.add("erro");
+      } else if (statusMsg.textContent === "Acrescente ?chave=VALOR ao endereço.") {
+        statusMsg.textContent = "";
+        statusMsg.classList.remove("erro");
+      }
+    }
+
+    inputNome.addEventListener("input", atualizarEstado);
+    atualizarEstado();
+
+    btnCopiar.addEventListener("click", async () => {
+      const valor = inputChave.value.trim();
+      if (!valor || !temNomeESobrenome(inputNome.value)) {
+        atualizarEstado();
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(valor);
+      } catch {
+        inputChave.select();
+        document.execCommand("copy");
+      }
+
+      statusMsg.classList.remove("erro");
+      statusMsg.textContent = "Chave copiada.";
+    });
+  </script>
+</body>
+</html>
